@@ -114,7 +114,7 @@ Observaciones que recibió el expediente del SGI (`munis`) en sus dos rondas de 
 - **Causa:** los diagramas por módulo eran solo cajas con flechas, faltaban tablas y había columnas que ya no existían.
 - **Solución:**
   - diagramas entidad-relación por módulo con PK, FK y campos principales con su tipo;
-  - vista integral en un anexo A3;
+  - vista integral en un anexo: mapa de todas las tablas en hoja A1, con las secciones relacionadas juntas y un color de línea por sección, y una página A3 por sección con PK y FK; no incluir páginas de secciones sin columnas ni relaciones (revisión 2026-12-22);
   - tablas faltantes agregadas;
   - columnas contrastadas con la base: se agregaron 77 y se retiraron 32.
 - **Prevención:** contrastar el diccionario con la base real (`information_schema`) y con las migraciones antes de entregar.

@@ -40,6 +40,12 @@ Convenciones propias del manual (no exigidas por el Anexo; adoptadas de las obse
 
 Columnas mínimas por tabla: `Columna | Tipo | Nulable | Default | PK/FK/Restricción | Descripción`. Si una FK es lógica (sin constraint en BD), indicarlo.
 
+Estructura que usa `scripts/generar_er.py` para completar los diagramas y armar el anexo integral:
+
+- `### 2.2`: restricciones declaradas, una fila por FK: `| \`tabla_hija\` | \`columna\` | \`tabla_padre.columna\` | … |`.
+- `### 2.3`: un bloque `mermaid erDiagram` por módulo con las relaciones `padre ||--o{ hija : "columna"`; el script les agrega PK, FK y dos campos principales por tabla.
+- `## 3.` con `### 3.x <módulo>` y, por tabla, un encabezado `#### \`tabla\`` seguido de su tabla de columnas. Una sección que solo lista tablas (por ejemplo, tablas técnicas) usa filas `| esquema | \`tabla\` | … |` sin `####`.
+
 ## 4. Documentación técnica de desarrollo (obligatorio) — `documentacion-tecnica.md`
 
 | Sección | Contenido mínimo (Anexo N°04, ítem 4) | Fuente de verificación |

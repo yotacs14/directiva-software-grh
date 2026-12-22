@@ -8,6 +8,7 @@
 - `scripts/capturas.py` (antes en `munis/docs/sgi/_build/`): oculta datos personales, recorta y divide capturas; los documentos se leen de la clave `documentos:` de `capturas.yaml`.
 - Criterio para capturas en `build-gorehco.md`: formularios y listados cortos en una sola imagen; solo los listados extensos en dos piezas.
 - `SKILL.md`: modo "levantar observaciones".
+- `scripts/generar_er.py` (antes en `munis/docs/sgi/_build/`): diagramas ER por módulo con PK, FK y campos, y anexo integral con el mapa en A1 (`fdp` y reparto de secciones como bloques para ocupar la hoja, color de línea por sección) y una página A3 real por sección; omite secciones sin columnas ni relaciones; título desde el encabezado o `--titulo`. Requiere `pypdf`. Estructura esperada del diccionario en `plantillas/documentos-anexo-04.md` y regla en `build-gorehco.md` (6).
 
 ## 0.7.1 — 2026-12-22 (borrador, no publicado)
 

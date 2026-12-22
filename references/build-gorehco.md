@@ -67,6 +67,12 @@ Origen: observación de la Sub Gerencia de Modernización (2026-12). Los diagram
    - Se decide mirando la página a 96 ppi, no solo por el ancho en píxeles. Dividir todas las capturas anchas alarga el documento y separa formularios que se leen bien enteros.
    - `scripts/capturas.py <docs/sigla> --originales <carpeta privada>` aplica `docs/<sigla>/_build/capturas.yaml`: `ocultar` (pixela datos personales), `recortar`, `dividir: no` o cortes en %, y la clave `documentos:` (carpeta de `img/` → documento). Reescribe las referencias del `.md` y trabaja siempre desde el original, que queda fuera del repositorio.
 5. **Revisión antes de entregar:** generar las páginas a 96 ppi (`pdftoppm -r 96 -png …`), que equivale a verlas en pantalla sin zoom, y comprobar que se leen.
+6. **Diagramas entidad-relación del diccionario.** `scripts/generar_er.py docs/<sigla>/diccionario-datos.md [--anexo <salida.pdf>]` completa los diagramas por módulo (2.3) con PK, FK y campos principales, y arma el anexo de la vista integral (requiere Graphviz, poppler y `pypdf`):
+   - página 1, **mapa de todas las tablas en hoja A1 horizontal**: `fdp` deja juntas las secciones relacionadas y luego cada sección se separa como bloque hasta ocupar la hoja, para que no queden amontonadas ni con espacios vacíos; un color de línea por sección de la tabla padre, con leyenda; las secciones sin relaciones con otras (o con relaciones solo internas) van en una columna a la derecha;
+   - páginas siguientes, **una por sección en A3 horizontal real**, con PK y FK de cada tabla; las tablas de otras secciones aparecen punteadas;
+   - se omiten las secciones sin columnas ni relaciones, que solo mostrarían cajas sueltas;
+   - el script informa la letra efectiva del mapa; debe quedar en 7 pt o más.
+   El título sale del `titulo` del encabezado ("Diccionario de Datos del … (SIGLA)" → "Diccionario de Datos del SIGLA") o de `--titulo`.
 
 ## Variables y modo entrega
 

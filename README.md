@@ -22,7 +22,7 @@ references/
   dependencias.md                 cómo obtener licencias por ecosistema
   build-gorehco.md                especificación de Word/PDF
 assets/                           logo GOREHCO
-scripts/                          extraer_docx.py (extracción literal), build_docx.py (Word/PDF), capturas.py (capturas legibles y datos ocultos)
+scripts/                          extraer_docx.py (extracción literal), build_docx.py (Word/PDF), capturas.py (capturas legibles y datos ocultos), generar_er.py (diagramas ER y anexo integral)
 ```
 
 ## Principios
