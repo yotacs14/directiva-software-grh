@@ -5,28 +5,50 @@ de la documentación (ver references/build-gorehco.md).
 
 Uso:
     python3 -I build_docx.py <documento.md> <carpeta_salida> [--pie "<texto pie>"] [--pdf] [--sin-saltos]
+                             [--vars <datos.yaml>] [--entrega]
 
 --sin-saltos: no fuerza página nueva después del índice de contenido.
+--vars: archivo YAML (fuera del repositorio) con valores que reemplazan `{{clave}}` en el documento.
+        Sirve para datos que van en el entregable pero no se versionan (numeral 6.6), como el
+        teléfono y el correo de contacto del responsable.
+--entrega: el documento es para entregar. Falla (sin generar nada) si quedan marcas
+        (POR-CONFIRMAR, PENDIENTE, PENDIENTE-DE-EJECUCION, EVIDENCIA-INSUFICIENTE, "Estado: PROPUESTA"),
+        variables `{{...}}` sin valor, capturas marcadas como pendientes, imágenes inexistentes o
+        diagramas con letra efectiva menor a 7 pt.
+        Los estados del propio sistema escritos en minúsculas ("1=Pendiente", "Por revisar") no son marcas.
 
 - Única fuente: el .md indicado (su encabezado YAML da título y versión).
 - No exporta los *-sustento.md.
-- Diagramas Mermaid -> PNG con mermaid_render.py (Graphviz/matplotlib, sin navegador).
-- Requiere: pandoc, python-docx, PyYAML, graphviz (dot), matplotlib; LibreOffice para --pdf.
+- Diagramas Mermaid -> SVG vectorial (+ PNG de respaldo) con mermaid_render.py (Graphviz/matplotlib,
+  sin navegador). El SVG se inserta en el Word y LibreOffice lo exporta al PDF como vector: el diagrama
+  se lee en cualquier visor (observación de la SGMTD sobre el visor del SGD).
+- Requiere: pandoc, python-docx, PyYAML, graphviz (dot), matplotlib; LibreOffice para --pdf
+  (en macOS el PDF se exporta con una macro dentro de LibreOffice; ver uno_pdf.py).
 - Se ejecuta en el entorno del agente, nunca dentro del proyecto documentado.
 """
-import os, re, sys, shutil, subprocess, tempfile, datetime
+import os, re, sys, shutil, subprocess, tempfile, datetime, hashlib
 import yaml
+from lxml import etree
 from docx import Document
 from docx.shared import Pt, Cm, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.enum.table import WD_ROW_HEIGHT_RULE
+from docx.opc.part import Part
+from docx.opc.packuri import PackURI
+from docx.opc.constants import RELATIONSHIP_TYPE as RT
 from docx.oxml.ns import qn
 from docx.oxml import OxmlElement
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from mermaid_render import render  # noqa: E402
+from mermaid_render import render_info  # noqa: E402
 
-LOGO = os.path.join(HERE, "..", "assets", "logo_gorehco.jpeg")
+# Logo en PNG de 1099 px (el JPEG de 407 px se veía borroso en el visor del SGD).
+LOGO = os.path.join(HERE, "..", "assets", "logo_gorehco.png")
+if not os.path.exists(LOGO):
+    LOGO = os.path.join(HERE, "..", "assets", "logo_gorehco.jpeg")
+SVG_EXT_URI = "{96DAC541-7B7A-43D3-8B79-37D633B846F1}"
+SVG_NS = "http://schemas.microsoft.com/office/drawing/2016/SVG/main"
 AZUL, BLANCO, GRIS, GRIS_TXT = "2E75B6", "FFFFFF", "F2F2F2", "595959"
 
 
@@ -76,30 +98,43 @@ def field_run(p, instr, sz=16):
 
 
 # ------------------------------------------------------------------ preprocesado
-def preprocess(md_path, tmp):
+MARCAS = re.compile(r"POR-CONFIRMAR|POR CONFIRMAR|\bPENDIENTE(?:-DE-EJECUCION)?\b|EVIDENCIA-INSUFICIENTE"
+                    r"|Estado:\s*PROPUESTA")
+
+
+def preprocess(md_path, tmp, variables=None):
     raw = open(md_path, encoding="utf-8").read()
     meta = {}
     if raw.startswith("---"):
         _, fm, raw = raw.split("---", 2)
         meta = yaml.safe_load(fm) or {}
-    warnings = []
+    warnings, bloqueos = [], []
+    for k, v in (variables or {}).items():
+        raw = raw.replace("{{" + str(k) + "}}", str(v))
+    # Solo nombres simples ({{contacto_correo}}): {{proyecto.cui}} es texto del documento
+    # (variables de plantilla del sistema) y no se trata como variable de la entrega.
+    for k in sorted(set(re.findall(r"\{\{\s*([A-Za-z_][\w-]*)\s*\}\}", raw))):
+        bloqueos.append(f"Variable sin valor: {{{{{k}}}}} (pasar --vars)")
     for c in re.findall(r"<!--(.*?)-->", raw, re.S):
         if "CAPTURA" in c:
-            warnings.append("Captura pendiente: " + " ".join(c.split())[:140])
+            bloqueos.append("Captura pendiente: " + " ".join(c.split())[:140])
     raw = re.sub(r"<!--.*?-->", "", raw, flags=re.S)
     raw = re.sub(r"^Sube a: .*\n", "", raw, flags=re.M)  # navegación del repositorio, no del documento
     # primer título H1 se usa en la portada; se retira del cuerpo
     raw = re.sub(r"^# .*\n", "", raw, count=1, flags=re.M)
-    # Mermaid -> PNG
+    # Mermaid -> SVG (+ PNG de respaldo), insertado a su tamaño natural (nunca agrandado)
     n = [0]
+    diagramas = []
 
     def mm(m):
         n[0] += 1
         out = os.path.join(tmp, f"diagrama_{n[0]:02d}.png")
         try:
-            w = render(m.group(1), out)
-            warnings.extend(w)
-            return f"\n![Diagrama {n[0]}]({out})\n"
+            info = render_info(m.group(1), out)
+            warnings.extend(f"Diagrama {n[0]}: {w}" for w in info["warnings"])
+            diagramas.append((out, info["svg"]))
+            ancho = (info["ancho_in"] or 6.1) * info["escala"]
+            return f"\n![Diagrama {n[0]}]({out}){{width={ancho:.2f}in}}\n"
         except Exception as e:  # el diagrama queda como código
             warnings.append(f"Diagrama {n[0]} no renderizado: {e}")
             return m.group(0)
@@ -112,13 +147,15 @@ def preprocess(md_path, tmp):
     for p in re.findall(r"!\[[^\]]*\]\(([^)]+)\)", raw):
         full = p if os.path.isabs(p) else os.path.join(os.path.dirname(md_path), p)
         if not os.path.exists(full):
-            warnings.append(f"Imagen inexistente: {p}")
-    pc = len(re.findall(r"POR-CONFIRMAR|PENDIENTE", raw))
-    if pc:
-        warnings.append(f"El documento contiene {pc} marcas POR-CONFIRMAR/PENDIENTE")
+            bloqueos.append(f"Imagen inexistente: {p}")
+    bloqueos.extend(w for w in warnings if "Letra efectiva" in w)
+    warnings = [w for w in warnings if "Letra efectiva" not in w]
+    for i, linea in enumerate(raw.splitlines(), 1):
+        for m in MARCAS.finditer(linea):
+            bloqueos.append(f"Marca «{m.group(0)}»: {linea.strip()[:110]}")
     src = os.path.join(tmp, "doc.md")
     open(src, "w", encoding="utf-8").write(raw)
-    return meta, src, warnings
+    return meta, src, warnings, diagramas, bloqueos
 
 
 # ------------------------------------------------------------------ documento de referencia
@@ -312,11 +349,44 @@ def style_tables(doc):
                             r.font.size = Pt(9)
 
 
-def fit_images(doc, max_w=Cm(15.5)):
+def embed_svg(doc, diagramas):
+    """Agrega a cada diagrama su versión SVG (extensión svgBlip de Office 2016+). El PNG queda como
+    respaldo para programas que no leen SVG; Word y LibreOffice usan el SVG (vectorial)."""
+    por_hash = {}
+    for png, svg in diagramas:
+        if os.path.exists(png) and svg and os.path.exists(svg):
+            por_hash[hashlib.sha1(open(png, "rb").read()).hexdigest()] = svg
+    part, k = doc.part, 0
+    for blip in doc.element.body.xpath(".//a:blip"):
+        img = part.related_parts.get(blip.get(qn("r:embed")))
+        svg = img is not None and por_hash.get(hashlib.sha1(img.blob).hexdigest())
+        if not svg:
+            continue
+        k += 1
+        sp = Part(PackURI(f"/word/media/diagrama_{k:02d}.svg"), "image/svg+xml", open(svg, "rb").read(), part.package)
+        rid = part.relate_to(sp, RT.IMAGE)
+        ext_lst = blip.find(qn("a:extLst"))
+        if ext_lst is None:
+            ext_lst = OxmlElement("a:extLst"); blip.append(ext_lst)
+        ext = OxmlElement("a:ext"); ext.set("uri", SVG_EXT_URI); ext_lst.append(ext)
+        sb = etree.SubElement(ext, f"{{{SVG_NS}}}svgBlip", nsmap={"asvg": SVG_NS})
+        sb.set(qn("r:embed"), rid)
+    return k
+
+
+def fit_images(doc, max_w=Cm(15.5), max_h=Cm(21)):
+    """Reduce la imagen para que quepa en el ancho útil y en una página
+    (21 cm de alto, el mismo tope que usa mermaid_render.ALTO_MAX_IN)."""
     for shape in doc.inline_shapes:
-        if shape.width > max_w:
-            ratio = max_w / shape.width
+        ratio = min(1, max_w / shape.width, max_h / shape.height)
+        if ratio < 1:
             shape.width = int(shape.width * ratio); shape.height = int(shape.height * ratio)
+    # La última imagen de una figura no se separa de su leyenda. Las piezas de una misma
+    # captura sí pueden quedar en páginas distintas, para no dejar páginas a medio llenar.
+    ps = doc.paragraphs
+    for i, p in enumerate(ps[:-1]):
+        if p._p.xpath(".//w:drawing") and not ps[i + 1]._p.xpath(".//w:drawing"):
+            p.paragraph_format.keep_with_next = True
 
 
 def cover(doc, meta, titulo):
@@ -340,20 +410,50 @@ def cover(doc, meta, titulo):
     fecha = str(meta.get("fecha_actualizacion", datetime.date.today()))
     para(f"Versión del documento: {meta.get('version_documento', '')}   ·   Versión del software: {meta.get('version_software', '')}", 10)
     para(f"Estado: {meta.get('estado', '')}   ·   Fecha: {fecha}", 10, space=30)
+    # Tabla de firmas: filas altas para insertar la firma digital (observación de la SGMTD)
     t = doc.add_table(rows=4, cols=3); borders(t)
+    anchos = (Cm(3.6), Cm(6.2), Cm(5.7))
     for i, h in enumerate(("Etapa", "Nombre y cargo", "Firma")):
-        t.rows[0].cells[i].text = h
+        c = t.rows[0].cells[i]; c.text = h; shd(c, AZUL); valign(c)
+        for r in c.paragraphs[0].runs:
+            r.bold = True; r.font.size = Pt(10); r.font.color.rgb = RGBColor.from_string(BLANCO)
     for i, h in enumerate(("Elaborado por", "Revisado por", "Aprobado por"), 1):
-        t.rows[i].cells[0].text = h
+        row = t.rows[i]
+        row.height, row.height_rule = Cm(2.6), WD_ROW_HEIGHT_RULE.AT_LEAST
+        row.cells[0].text = h
+        for c in row.cells:
+            valign(c)
+        for r in row.cells[0].paragraphs[0].runs:
+            r.font.size = Pt(10)
+    t.rows[0].height, t.rows[0].height_rule = Cm(0.8), WD_ROW_HEIGHT_RULE.AT_LEAST
+    tblPr = t._tbl.tblPr
+    lay = OxmlElement("w:tblLayout"); lay.set(qn("w:type"), "fixed"); tblPr.append(lay)
+    grid = t._tbl.tblGrid
+    for g in list(grid):
+        grid.remove(g)
+    for w in anchos:
+        gc = OxmlElement("w:gridCol"); gc.set(qn("w:w"), str(int(w.cm * 567))); grid.append(gc)
+    for row in t.rows:
+        cs = OxmlElement("w:cantSplit"); cs.set(qn("w:val"), "true"); row._tr.get_or_add_trPr().append(cs)
+        for c, w in zip(row.cells, anchos):
+            c.width = w
     elems.append(t._tbl)
     pb = doc.add_paragraph(); pb.add_run().add_break(__import__("docx").enum.text.WD_BREAK.PAGE); elems.append(pb._p)
     for e in elems:
         first.addprevious(e)
 
 
-def build(md_path, out_dir, pie, pdf, saltos=True):
+class EntregaIncompleta(Exception):
+    pass
+
+
+def build(md_path, out_dir, pie, pdf, saltos=True, variables=None, entrega=False):
     tmp = tempfile.mkdtemp()
-    meta, src, warnings = preprocess(md_path, tmp)
+    meta, src, warnings, diagramas, bloqueos = preprocess(md_path, tmp, variables)
+    if entrega and bloqueos:
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise EntregaIncompleta("\n".join(bloqueos))
+    warnings = bloqueos + warnings
     titulo = meta.get("titulo") or os.path.basename(md_path)
     ref = reference_docx(tmp)
     base = os.path.splitext(os.path.basename(md_path))[0]
@@ -369,6 +469,7 @@ def build(md_path, out_dir, pie, pdf, saltos=True):
     s.page_width, s.page_height = Cm(21), Cm(29.7)
     s.left_margin, s.right_margin, s.top_margin, s.bottom_margin = Cm(3), Cm(2.5), Cm(2.3), Cm(2.3)
     style_tables(doc)
+    embed_svg(doc, diagramas)
     fit_images(doc)
     if saltos:
         page_breaks(doc)
@@ -382,8 +483,14 @@ def build(md_path, out_dir, pie, pdf, saltos=True):
     if pdf:
         # LibreOffice calcula el índice de contenido: se usa para el PDF y para el .docx final
         upd = os.path.join(out_dir, f"{base}.upd.docx")
-        subprocess.run([shutil.which("libreoffice-python") or "/usr/bin/python3", os.path.join(HERE, "uno_pdf.py"), out,
-                        os.path.join(out_dir, f"{base}.pdf"), "--docx-actualizado", upd], timeout=600, check=True)
+        pdf_out = os.path.join(out_dir, f"{base}.pdf")
+        if sys.platform == "darwin":
+            exportar_pdf_macro(out, pdf_out, upd, tmp)
+        else:
+            subprocess.run([libreoffice_python(), os.path.join(HERE, "uno_pdf.py"), out,
+                            pdf_out, "--docx-actualizado", upd], timeout=600, check=True)
+        if not os.path.exists(pdf_out):
+            raise RuntimeError("LibreOffice no generó el PDF")
         if os.path.exists(upd):
             shutil.move(upd, out)
     idioma_es(out)
@@ -394,6 +501,27 @@ def build(md_path, out_dir, pie, pdf, saltos=True):
             shutil.copy(f, os.path.join(final_dir, base + ext))
     shutil.rmtree(tmp, ignore_errors=True)
     return os.path.join(final_dir, base + ".docx"), warnings
+
+
+def exportar_pdf_macro(src, dst, docx_out, tmp):
+    """macOS: ejecuta uno_pdf.py como macro dentro de LibreOffice (macOS no permite lanzar el Python
+    de LibreOffice desde la terminal: "Launch Constraint Violation"). Usa un perfil temporal propio,
+    así no interfiere con un LibreOffice abierto por el usuario ni modifica su perfil."""
+    perfil = os.path.join(tmp, "lo_perfil")
+    scripts = os.path.join(perfil, "user", "Scripts", "python")
+    os.makedirs(scripts, exist_ok=True)
+    shutil.copy(os.path.join(HERE, "uno_pdf.py"), os.path.join(scripts, "sgi_uno_pdf.py"))
+    soffice = shutil.which("soffice") or "/Applications/LibreOffice.app/Contents/MacOS/soffice"
+    env = dict(os.environ, SGI_SRC=os.path.abspath(src), SGI_DST=os.path.abspath(dst), SGI_DOCX=os.path.abspath(docx_out))
+    subprocess.run([soffice, f"-env:UserInstallation=file://{perfil}", "--headless", "--norestore", "--nologo",
+                    "vnd.sun.star.script:sgi_uno_pdf.py$macro_exportar?language=Python&location=user"],
+                   env=env, timeout=600, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def libreoffice_python():
+    """Python con el módulo `uno` de LibreOffice: Linux (paquete libreoffice-python) o macOS (app)."""
+    mac = "/Applications/LibreOffice.app/Contents/Resources/python"
+    return shutil.which("libreoffice-python") or (mac if os.path.exists(mac) else "/usr/bin/python3")
 
 
 def idioma_es(path, lang="es-PE"):
@@ -418,7 +546,16 @@ if __name__ == "__main__":
     if len(a) < 2:
         sys.exit(__doc__)
     pie = a[a.index("--pie") + 1] if "--pie" in a else "Versión <version>"
-    out, w = build(a[0], a[1], pie, "--pdf" in a, "--sin-saltos" not in a)
+    variables = {}
+    if "--vars" in a:
+        variables = yaml.safe_load(open(a[a.index("--vars") + 1], encoding="utf-8")) or {}
+    try:
+        out, w = build(a[0], a[1], pie, "--pdf" in a, "--sin-saltos" not in a, variables, "--entrega" in a)
+    except EntregaIncompleta as e:
+        print(f"NO GENERADO ({os.path.basename(a[0])}): el documento no está listo para entregar.")
+        for x in str(e).splitlines():
+            print("  -", x)
+        sys.exit(2)
     print("Generado:", out)
     for x in w:
         print("  ADVERTENCIA:", x)

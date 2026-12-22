@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.8.0 — 2026-12-22 (borrador, no publicado)
+
+- Protocolo nuevo `observaciones-sgmtd.md`: analizar, buscar el problema en todo el expediente, lista de control (autocontenido, sin marcas, actores desde permisos, sin raya, capturas, pruebas), carpeta `…-rev-<fecha>` y verificación sobre los PDF.
+- Catálogo `observaciones-catalogo.md`: 20 observaciones de las dos rondas del SGI (OBS-01 a OBS-20), con origen (SGMTD, responsable o revisión propia), causa, solución y cómo prevenirlas; sirve también para revisar un expediente antes de su primera entrega.
+- `versiones-y-entregas.md` 2.1: el documento sigue en 0.1.0 hasta su aprobación; cada ronda de observaciones es una revisión con fecha.
+- `scripts/capturas.py` (antes en `munis/docs/sgi/_build/`): oculta datos personales, recorta y divide capturas; los documentos se leen de la clave `documentos:` de `capturas.yaml`.
+- Criterio para capturas en `build-gorehco.md`: formularios y listados cortos en una sola imagen; solo los listados extensos en dos piezas.
+- `SKILL.md`: modo "levantar observaciones".
+
+## 0.7.1 — 2026-12-22 (borrador, no publicado)
+
+- `build_docx.py`: la última imagen de una figura se mantiene en la misma página que su leyenda (`keep_with_next`); las piezas de una captura dividida pueden quedar en páginas distintas.
+- Criterio para capturas (segunda observación de la SGMTD): una captura de pantalla completa impresa a 15.5 cm queda al 17-35 % y no se lee sin ampliar; se divide en piezas a ancho de página o se recorta a la zona que se explica (ejemplo en `munis/docs/sgi/_build/capturas.py`).
+
+## 0.7.0 — 2026-12-21 (borrador, no publicado)
+
+- Protocolo no inventar, sección 4 "Entregable sin marcas": las marcas viven solo en el sustento; lo futuro se escribe como requisito o acción con responsable.
+- `build_docx.py --entrega`: no genera si hay marcas, variables sin valor, capturas faltantes o diagramas con letra < 7 pt (código de salida 2).
+- `build_docx.py --vars <yaml>`: inyecta `{{clave}}` con datos que no se versionan (contacto de soporte).
+- Diagramas entidad-relación con atributos: bloque `tabla { tipo campo PK|FK }` dibujado como cuadro con llaves, campos y tipos; relaciones de la PK a la FK.
+- macOS: la exportación a PDF corre como macro dentro de LibreOffice con un perfil temporal (macOS bloquea su Python interno desde la terminal).
+
+## 0.6.0 — 2026-12-21 (borrador, no publicado)
+
+- Diagramas vectoriales: `mermaid_render.py` genera SVG (+ PNG de respaldo a 300 ppi) y `build_docx.py` lo inserta en el Word; LibreOffice lo exporta al PDF como vector. Atiende la observación de la SGMTD (diagramas ilegibles en el visor del SGD).
+- Dibujo a tamaño de página: orientación que menos reduce, nombres de tabla partidos en `_`, rutas cortadas después de `/`, secuencia dibujada a 15.5 cm; nunca se agranda un diagrama.
+- Advertencia de letra efectiva menor de 7 pt (`render_info`).
+- PDF sin compresión con pérdida ni reducción de resolución; logo en PNG de 1099 px (`assets/logo_gorehco.png`).
+- Portada: tabla de firmas con filas de al menos 2.6 cm para la firma digital.
+- `build_docx.py` encuentra el Python de LibreOffice en macOS.
+
 ## 0.5.0 — 2026-11-18 (borrador, no publicado)
 
 - `scripts/iniciar_proyecto.py`: Fase 0 en un comando (herramientas, enlace de la skill, datos del proyecto, diagnóstico automático, estructura `docs/<sigla>/`, sección en `CLAUDE.md`). No sobrescribe ni hace commits; autores anonimizados en el archivo.

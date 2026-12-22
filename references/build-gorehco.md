@@ -11,7 +11,7 @@ Especificación tomada de los generadores usados para los entregables del SGI en
 1. La única fuente es el `.md` del documento y este archivo. No se agrega contenido que no esté en el `.md`.
 2. Se omite el bloque YAML inicial y se usan sus campos para la portada y la cabecera.
 3. El `<documento>-sustento.md` no se exporta.
-4. Los bloques Mermaid se convierten a imagen.
+4. Los bloques Mermaid se convierten a diagrama **vectorial** (ver «Diagramas e imágenes legibles en cualquier visor»).
 5. Los comentarios `<!-- CAPTURA: … -->` sin imagen se listan como advertencia al final del build. El documento no se marca como listo mientras existan.
 
 ## Página
@@ -26,7 +26,7 @@ Especificación tomada de los generadores usados para los entregables del SGI en
 
 | Columna | Ancho | Fila 1 | Fila 2 |
 |---|---|---|---|
-| 1 | 4.15 cm | Logo `assets/logo_gorehco.jpeg` a 3.86 × 1.18 cm (celda combinada verticalmente) | (combinada) |
+| 1 | 4.15 cm | Logo `assets/logo_gorehco.png` (1099 px) a 3.86 × 1.18 cm (celda combinada verticalmente) | (combinada) |
 | 2 | 8.45 cm | Título del documento, negrita 9 pt, centrado (combinada verticalmente) | (combinada) |
 | 3 | 2.90 cm | `Página: {PAGE} de {NUMPAGES}` con campos de Word, 8 pt | `Versión: <version_documento>` 8 pt |
 
@@ -49,9 +49,30 @@ Alto de cada fila: 0.7 cm.
 
 ## Partes que agrega el build
 
-1. Portada: logo, entidad, título, versión, fecha y tabla de firmas (Elaborado / Revisado / Aprobado) con nombres **solo** si constan en el manifiesto de la entrega; si no, en blanco.
+1. Portada: logo, entidad, título, versión, fecha y tabla de firmas (Elaborado / Revisado / Aprobado) con nombres **solo** si constan en el manifiesto de la entrega; si no, en blanco. Columnas de 3.6 / 6.2 / 5.7 cm y filas de al menos 2.6 cm, para insertar la firma digital (observación de la SGMTD, 2026-12).
 2. Hoja de control de cambios a partir del `CHANGELOG.md` del proyecto.
 3. Índice de contenido, índice de figuras e índice de tablas (estos dos últimos solo listan figuras y tablas).
+
+## Diagramas e imágenes legibles en cualquier visor
+
+Origen: observación de la Sub Gerencia de Modernización (2026-12). Los diagramas del expediente se veían ilegibles en el visor de PDF del SGD, aunque se leían en un visor local al 200 %. Causa verificada en los PDF del expediente 1.0.0: los diagramas eran imágenes (PNG/JPEG) dibujadas más anchas que la página y reducidas al insertarlas (letra efectiva de 2.7 pt en el diagrama de secuencia y de 4–5 pt en los diagramas entidad-relación más anchos). El visor del SGD dibuja las imágenes a baja resolución; el texto vectorial no se afecta. El funcionamiento interno de ese visor no está documentado; las reglas siguientes funcionan con cualquier visor.
+
+1. **Vector, no imagen.** `mermaid_render.py` genera SVG y un PNG a 300 ppi solo de respaldo. `build_docx.py` inserta el SVG en el Word (extensión `svgBlip` de Office 2016+) y LibreOffice lo exporta al PDF como vector. Comprobación: `pdfimages -list` no debe listar los diagramas (solo el logo y las capturas).
+2. **Dibujo a tamaño final.** Ancho útil 15.5 cm. Graphviz prueba la orientación horizontal y la vertical y usa la que menos reduce el dibujo; los nombres largos de tabla se parten en `_` y las rutas después de `/`. El diagrama de secuencia se dibuja directamente a 15.5 cm. Un diagrama nunca se agranda por encima de su tamaño natural.
+3. **Letra efectiva mínima de 7 pt** (letra × escala de inserción). Si un diagrama queda por debajo, el build lo advierte: se divide o se simplifica en el `.md`.
+4. **Imágenes raster (capturas, logo).** El PDF se exporta sin compresión con pérdida ni reducción de resolución (`UseLosslessCompression`, `ReduceImageResolution=false` en `uno_pdf.py`).
+   **Criterio para capturas** (segunda observación de la SGMTD, 2026-12-22):
+   - Formularios, modales, barras y listados cortos: **una sola imagen**, recortada a la zona que se explica cuando la pantalla tiene paneles ajenos.
+   - Listados extensos (muchas filas o columnas) y tablas capturadas con letra pequeña de origen: **dos piezas** verticales, una debajo de otra (mitad izquierda y luego la derecha), cortadas por la columna más lisa.
+   - Se decide mirando la página a 96 ppi, no solo por el ancho en píxeles. Dividir todas las capturas anchas alarga el documento y separa formularios que se leen bien enteros.
+   - `scripts/capturas.py <docs/sigla> --originales <carpeta privada>` aplica `docs/<sigla>/_build/capturas.yaml`: `ocultar` (pixela datos personales), `recortar`, `dividir: no` o cortes en %, y la clave `documentos:` (carpeta de `img/` → documento). Reescribe las referencias del `.md` y trabaja siempre desde el original, que queda fuera del repositorio.
+5. **Revisión antes de entregar:** generar las páginas a 96 ppi (`pdftoppm -r 96 -png …`), que equivale a verlas en pantalla sin zoom, y comprobar que se leen.
+
+## Variables y modo entrega
+
+- `--vars <archivo.yaml>`: reemplaza `{{clave}}` en el `.md` con los valores del YAML. Se usa para datos que no deben versionarse (teléfono y correo de soporte). El YAML se guarda fuera del repositorio, en la carpeta de documentación institucional.
+- `--entrega`: genera solo si el documento está completo. Bloquea con marcas del protocolo, variables `{{…}}` sin valor, comentarios `CAPTURA` sin imagen, imágenes que no existen o diagramas con letra efectiva menor de 7 pt. Si bloquea, imprime `NO GENERADO`, la lista de motivos y sale con código 2.
+- Sin `--entrega` el build genera igual y solo advierte (borradores de trabajo).
 
 ## Tablas y saltos de página
 

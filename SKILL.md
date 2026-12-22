@@ -8,7 +8,8 @@ description: >-
   de datos, documentación técnica) en Markdown dentro del repositorio, sincronizar la documentación
   tras cambios en el código ("actualiza documentación"), revisar o validar reglas de la directiva,
   evaluar la licencia de un software contra el Anexo N°05, generar Word/PDF con formato GOREHCO
-  desde los .md, auditar el cumplimiento o incorporar una nueva versión de la directiva.
+  desde los .md, levantar las observaciones de la SGMTD sobre el expediente, auditar el cumplimiento
+  o incorporar una nueva versión de la directiva.
 ---
 
 # Directiva de software institucional — GRH
@@ -40,6 +41,9 @@ Recorrer las reglas aplicables (`reglas/`, según `aplica_a` y `momento`), ejecu
 
 ### revisar reglas — "revisemos reglas"
 Seguir `references/protocolos/validacion-reglas.md`. Solo se registra `VALIDADO` con respuesta expresa del validador en la conversación.
+
+### levantar observaciones — "observaciones de la SGMTD"
+Seguir `references/protocolos/observaciones-sgmtd.md`: analizar cada observación y buscar el mismo problema en todo el expediente, proponer en texto y esperar aprobación, corregir con la lista de control, generar con `--entrega` en una carpeta `…-rev-<fecha>/` y verificar. La versión del documento no sube mientras no esté aprobado (0.1.0).
 
 ### licenciar — "evalúa la licencia"
 Matriz de dependencias desde archivos de bloqueo (`references/dependencias.md`) e informe de determinación contra el Anexo N°05 (`references/plantillas/licenciamiento.md`). Cada celda del Anexo N°05 citada se contrasta con el PDF original (la extracción está SIN-REVISAR).

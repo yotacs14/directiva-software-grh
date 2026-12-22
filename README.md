@@ -17,12 +17,12 @@ references/
     reglas/                       reglas atómicas REG-DSW-*.yaml
     revisiones/                   eventos de validación (inmutables)
     cambios/                      comparación entre versiones de la directiva
-  protocolos/                     no inventar, validación, versiones y entregas, actualización de norma
+  protocolos/                     no inventar, validación, versiones y entregas, observaciones de la SGMTD y su catálogo, actualización de norma
   plantillas/                     documentos del Anexo 04, sustento, índice, cumplimiento, licenciamiento, paquete de contexto
   dependencias.md                 cómo obtener licencias por ecosistema
   build-gorehco.md                especificación de Word/PDF
 assets/                           logo GOREHCO
-scripts/                          extraer_docx.py (extracción literal); construcción de Word/PDF pendiente
+scripts/                          extraer_docx.py (extracción literal), build_docx.py (Word/PDF), capturas.py (capturas legibles y datos ocultos)
 ```
 
 ## Principios

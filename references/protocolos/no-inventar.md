@@ -18,9 +18,9 @@ Cada afirmación relevante declara su clase, de forma visible (en el texto, en u
 
 ## 2. Reglas
 
-1. **Sin fuente, no se afirma.** Se escribe `EVIDENCIA-INSUFICIENTE`, `PENDIENTE` o `POR-CONFIRMAR` y se lista en el índice del proyecto.
+1. **Sin fuente, no se afirma.** Mientras se trabaja, lo no verificado se marca `EVIDENCIA-INSUFICIENTE`, `PENDIENTE` o `POR-CONFIRMAR` y se lista en el índice del proyecto. **Un entregable no lleva marcas** (ver sección 4): antes de entregar, cada marca se resuelve con un dato verificado, se reescribe como requisito o acción con responsable, o se retira del entregable y queda solo en el `*-sustento.md`.
 2. **Nombres copiados, no recordados.** Tablas, columnas, rutas, endpoints, versiones, licencias y nombres de paquetes se copian del archivo que los contiene.
-3. **Sin resultados de prueba sin registro.** Un caso de prueba solo puede marcarse aprobado si existe la evidencia (salida de la ejecución, acta, captura) y quién lo ejecutó. Si no, queda `PENDIENTE-DE-EJECUCION`.
+3. **Sin resultados de prueba sin registro.** Un caso de prueba solo puede marcarse aprobado si existe la evidencia (salida de la ejecución, acta, captura) y quién lo ejecutó. Si no, queda `PENDIENTE-DE-EJECUCION`, y el documento no se entrega hasta ejecutar la prueba.
 4. **Sin datos administrativos supuestos.** Números de resolución, memorandos, fechas, cargos y nombres de responsables solo se escriben si aparecen en un documento identificado.
 5. **Sin validar ni aprobar.** La IA nunca asigna `VALIDADO` ni `APROBADO`. Solo registra un evento cuando la persona autorizada lo indica expresamente en la conversación (ver `validacion-reglas.md`).
 6. **La norma se cita del original.** El resumen o la extracción ayudan a ubicar; la cita sale del original y lleva numeral y página.
@@ -36,3 +36,13 @@ Cada documento entregable tiene un archivo `<documento>-sustento.md` que **no se
 - afirmaciones `INFERENCIA` y `PROPUESTA` con su razonamiento;
 - pendientes (`EVIDENCIA-INSUFICIENTE`, `POR-CONFIRMAR`);
 - discrepancias encontradas y cómo se resolvieron.
+
+## 4. Entregable sin marcas
+
+Origen: observación de la SGMTD al expediente del SGI (2026-12): un documento que dice "Pendiente", "Por confirmar" o "Propuesta" no se considera terminado.
+
+- El `.md` del entregable se escribe solo con lo verificado. Las marcas, inferencias y dudas viven en el `*-sustento.md`, que no se exporta.
+- Lo que depende de un hecho futuro se escribe como **requisito** ("copia diaria, 7 copias como mínimo") o como **acción con responsable y condición** ("se reemplaza antes de publicar el código; responsable: …"), nunca como "pendiente".
+- Los nombres de estados del propio sistema ("Pendiente", "Por revisar") no son marcas: son datos copiados del código.
+- Los datos personales que el entregable necesita (teléfono o correo de soporte) no se versionan: el `.md` lleva `{{variable}}` y el build los toma de un YAML fuera del repositorio (`--vars`).
+- `build_docx.py --entrega` aplica esta regla: no genera el documento si encuentra marcas en mayúsculas (`POR-CONFIRMAR`, `PENDIENTE`, `PENDIENTE-DE-EJECUCION`, `EVIDENCIA-INSUFICIENTE`, `Estado: PROPUESTA`), variables sin valor, capturas faltantes o diagramas con letra efectiva menor de 7 pt.

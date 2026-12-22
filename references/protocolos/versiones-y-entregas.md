@@ -19,6 +19,12 @@ Adaptado del protocolo de versionado y releases de `modelado-procesos`.
 
 La IA no asigna `APROBADO` ni registra conformidades por su cuenta.
 
+### 2.1 Versión del documento (`version_documento`)
+
+- Mientras el documento no esté `APROBADO`, su versión es **0.1.0**, aunque se haya entregado y corregido varias veces.
+- Cada ronda de observaciones de la SGMTD es una **revisión con fecha**, no una versión nueva. Se registra en el `*-sustento.md` y en el `CHANGELOG.md` del proyecto (`observaciones-sgmtd.md`). Las salidas de cada ronda se generan en una carpeta nueva `…-rev-<AAAA-MM-DD>/`.
+- La versión cambia recién cuando un documento aprobado se modifica (sección 3), según el tipo de cambio X, Y o Z.
+
 ## 3. Cambios sobre un documento aprobado
 
 Un documento `APROBADO` no se edita. Los cambios se acumulan en un único `<documento>-propuesta.md` con el metadato `modifica: <documento>.md`. Cuando la propuesta se aprueba, su contenido reemplaza al documento en un solo cambio.
