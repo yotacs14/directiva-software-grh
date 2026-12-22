@@ -382,7 +382,7 @@ def build(md_path, out_dir, pie, pdf, saltos=True):
     if pdf:
         # LibreOffice calcula el índice de contenido: se usa para el PDF y para el .docx final
         upd = os.path.join(out_dir, f"{base}.upd.docx")
-        subprocess.run(["/usr/bin/python3", os.path.join(HERE, "uno_pdf.py"), out,
+        subprocess.run([shutil.which("libreoffice-python") or "/usr/bin/python3", os.path.join(HERE, "uno_pdf.py"), out,
                         os.path.join(out_dir, f"{base}.pdf"), "--docx-actualizado", upd], timeout=600, check=True)
         if os.path.exists(upd):
             shutil.move(upd, out)
