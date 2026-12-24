@@ -23,17 +23,20 @@ Reglas:
 
 ## B. Informe técnico de determinación de licencia — `licenciamiento/informe-determinacion.md`
 
-Base normativa: numerales 6.7.1, 7.3.3 y Anexo N°05.
+Base normativa: numerales 6.7.1, 7.3.3 y Anexo N°05. Se redacta con el **formato de Informe Técnico** de la entidad y se genera con `scripts/build_informe.py` (ver `build-gorehco.md`, "Informe técnico"). Encabezado YAML: `numero`, `a`, `de`, `asunto`, `referencias`, `fecha`, `cc`.
 
-1. **Base documental:** matriz de dependencias (commit), Anexo N°05 (archivo y SHA-256), reglas citadas.
-2. **Antecedentes y contexto del software:** naturaleza, ámbito, modo de uso (web, escritorio, librería), distribución prevista.
-3. **Objetivo.**
-4. **Requisitos de selección:** obligatorios y deseables, cada uno con su fuente.
-5. **Evaluación de candidatas contra los criterios del Anexo N°05:** tabla con los criterios que apliquen al caso (p. ej. copyleft, uso en red/SaaS, uso propietario sin liberar todo, patentes, traducción oficial). Cada celda debe coincidir con el Anexo N°05 original.
-6. **Compatibilidad con dependencias:** compatibles, condicionantes, incompatibles, desconocidas.
-7. **Consideraciones técnicas, funcionales y legales** (las legales, marcadas para revisión de especialista si corresponde).
-8. **Determinación:** régimen y licencia (identificador SPDX) — o pendiente, con motivo. Si ninguna libre es compatible: esquema privativo institucional sustentado (7.3.3 b).
-9. **Condiciones y pendientes de implementación:** glosas (Anexo N°06), `LICENCIA.txt` (Anexo N°07), referencias en el código (7.3.4 c), dependencias a reemplazar.
+- **Texto o cuerpo del informe:** un párrafo que presenta la determinación conforme al numeral 7.3.3.
+- **I. ANTECEDENTES:** la directiva (6.7.1 y 7.3.3); naturaleza, ámbito y modo de uso del software (web, escritorio, librería), modalidad de desarrollo y titularidad; informes anteriores que se reemplazan; base documental (Anexo N°05 con su SHA-256 y matriz de dependencias).
+- **II. ANÁLISIS:**
+  - 2.1 Objetivo.
+  - 2.2 Requisitos de selección: obligatorios y deseables, cada uno con su fuente.
+  - 2.3 Evaluación de candidatas contra los criterios del Anexo N°05: tabla con los criterios que apliquen (copyleft, uso en red/SaaS, uso propietario sin liberar todo, patentes, traducción oficial). Cada celda debe coincidir con el Anexo N°05 original.
+  - 2.4 Compatibilidad con dependencias: compatibles, condicionantes, incompatibles y retiradas.
+  - 2.5 Consideraciones técnicas, funcionales y legales.
+  - 2.6 Condiciones de implementación (7.3.4): glosas (Anexo N°06), archivo de licencia (Anexo N°07), referencias en el código, dependencias retiradas o por reemplazar.
+- **III. CONCLUSIONES:** régimen y licencia (identificador SPDX) y su sustento; alternativa si la hay; compatibilidad de las dependencias; estado de las condiciones. Si ninguna libre es compatible: esquema privativo institucional sustentado (7.3.3 b).
+- **IV. SUGERENCIA:** adoptar la licencia y remitir el informe con el expediente a la SGMTD. Sin compromisos de otras unidades.
+- **V. ANEXOS:** Anexo N°05 y matriz de dependencias.
 
 ## C. LICENCIA.txt (modelo literal del Anexo N°07)
 

@@ -87,6 +87,16 @@ Origen: observación de la Sub Gerencia de Modernización (2026-12). Los diagram
 - El índice de contenido y la glosa de licencia ocupan páginas propias; el resto del cuerpo fluye sin saltos forzados (`--sin-saltos` desactiva estos saltos).
 - Párrafos del cuerpo de varias líneas justificados; no se justifican textos breves (< 160 caracteres), párrafos con saltos de línea manuales, títulos, imágenes ni celdas de tabla.
 
+## Informe técnico (formato institucional)
+
+Los informes del expediente que se tramitan como documento (por ejemplo, el de determinación de licencia) siguen el formato de Informe Técnico de la entidad, no el de documento con portada. `scripts/build_informe.py <informe.md> <salida> --membrete <plantilla.docx> [--pdf] [--entrega]`:
+
+- **Membrete:** se toma de un .docx institucional de la unidad (cabecera, pie y márgenes), que queda fuera del repositorio. El cuerpo se reemplaza y el estilo Normal no se toca, porque lo usa el membrete.
+- **Encabezado** desde el YAML: `numero` (con el número en blanco, que asigna el SGD), `a` y `de` (nombre y cargo), `asunto`, `referencias` (numeradas (1), (2)…), `fecha` y `cc` (opcional).
+- **Estructura:** texto o cuerpo del informe; `## I. ANTECEDENTES`, `## II. ANÁLISIS` (con `### 2.1 …`), `## III. CONCLUSIONES`, `## IV. SUGERENCIA`, `## V. ANEXOS`; luego Atentamente, espacio para la firma digital, nombre y cargo, c.c. (solo si hay copias) y ARCHIVO.
+- **Letra:** Arial 11 en todo el texto; tablas en 9.5 pt con cabecera sombreada `D9E2F3`, anchos fijos y cabecera repetida en cada página. Los títulos no quedan solos al final de una página.
+- **`--entrega`:** no genera si quedan marcas del protocolo o variables sin valor.
+
 ## Salida
 
 Fuera del repositorio del proyecto (p. ej. la carpeta de documentación institucional). Los derivados no se versionan en el repositorio del código.
