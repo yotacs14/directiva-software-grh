@@ -32,6 +32,7 @@ from lxml import etree
 from docx import Document
 from docx.shared import Pt, Cm, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.enum.section import WD_ORIENT
 from docx.enum.table import WD_ROW_HEIGHT_RULE
 from docx.opc.part import Part
 from docx.opc.packuri import PackURI
@@ -120,8 +121,9 @@ def preprocess(md_path, tmp, variables=None):
             bloqueos.append("Captura pendiente: " + " ".join(c.split())[:140])
     raw = re.sub(r"<!--.*?-->", "", raw, flags=re.S)
     raw = re.sub(r"^Sube a: .*\n", "", raw, flags=re.M)  # navegación del repositorio, no del documento
-    # primer título H1 se usa en la portada; se retira del cuerpo
-    raw = re.sub(r"^# .*\n", "", raw, count=1, flags=re.M)
+    # primer título H1 se usa en la portada; se retira del cuerpo (en formato anexo no hay portada)
+    if meta.get("formato") != "anexo":
+        raw = re.sub(r"^# .*\n", "", raw, count=1, flags=re.M)
     # Mermaid -> SVG (+ PNG de respaldo), insertado a su tamaño natural (nunca agrandado)
     n = [0]
     diagramas = []
@@ -197,14 +199,14 @@ def reference_docx(tmp):
 
 
 # ------------------------------------------------------------------ post-procesado
-def header(section, titulo, version):
+def header(section, titulo, version, ancho=15.5):
     hdr = section.header
     hdr.is_linked_to_previous = False
     for p in hdr.paragraphs:
         p.clear()
-    t = hdr.add_table(rows=2, cols=3, width=Cm(15.5))
+    t = hdr.add_table(rows=2, cols=3, width=Cm(ancho))
     borders(t)
-    W = (Cm(4.15), Cm(8.45), Cm(2.90))
+    W = (Cm(4.15), Cm(ancho - 7.05), Cm(2.90))
     c = t.rows[0].cells
     for i, w in enumerate(W):
         c[i].width = w; t.rows[1].cells[i].width = w
@@ -329,10 +331,10 @@ def keep_together(t, max_rows=20, max_chars=1200):
                     p.paragraph_format.keep_with_next = True
 
 
-def style_tables(doc):
+def style_tables(doc, ancho=15.5):
     for t in doc.tables:
         borders(t)
-        set_widths(t)
+        set_widths(t, ancho)
         keep_together(t)
         for ri, row in enumerate(t.rows):
             for cell in row.cells:
@@ -402,6 +404,17 @@ def cover(doc, meta, titulo):
             r.font.color.rgb = RGBColor.from_string(color)
         elems.append(p._p)
         return p
+    # firmas: false -> documento que no pasa por aprobación (anexos de sustento: diccionario,
+    # reporte de pruebas, seguridad): portada solo con el título (`titulo_portada` o el título),
+    # sin logo, versión, fecha, estado ni tabla de firmas.
+    if meta.get("firmas", True) is False:
+        for _ in range(10):
+            elems.append(doc.add_paragraph()._p)
+        para(str(meta.get("titulo_portada") or titulo).upper(), 18, True, AZUL, space=0)
+        pb = doc.add_paragraph(); pb.add_run().add_break(__import__("docx").enum.text.WD_BREAK.PAGE); elems.append(pb._p)
+        for e in elems:
+            first.addprevious(e)
+        return
     p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.add_run().add_picture(LOGO, width=Cm(7)); elems.append(p._p)
     para("GOBIERNO REGIONAL HUÁNUCO", 13, True, space=2)
@@ -455,27 +468,43 @@ def build(md_path, out_dir, pie, pdf, saltos=True, variables=None, entrega=False
         raise EntregaIncompleta("\n".join(bloqueos))
     warnings = bloqueos + warnings
     titulo = meta.get("titulo") or os.path.basename(md_path)
+    # Formato anexo (matrices y formatos de la directiva, p. ej. Anexo N°03): sin portada, índice
+    # ni saltos; hoja A4 horizontal; el título H1 queda en el cuerpo, centrado.
+    anexo = meta.get("formato") == "anexo"
+    ancho = 25.7 if anexo else 15.5
     ref = reference_docx(tmp)
     base = os.path.splitext(os.path.basename(md_path))[0]
     final_dir = out_dir
     out_dir = os.path.join(tmp, "salida"); os.makedirs(out_dir)  # LibreOffice deja temporales: se construye fuera
     out = os.path.join(out_dir, f"{base}.docx")
     subprocess.run(["pandoc", src, "-f", "markdown+pipe_tables+yaml_metadata_block-implicit_figures",
-                    "-o", out, "--reference-doc", ref, "--toc", "--toc-depth=2",
-                    "--resource-path", os.path.dirname(md_path) + os.pathsep + tmp,
-                    "-M", "toc-title=Índice de contenido"], check=True)
+                    "-o", out, "--reference-doc", ref,
+                    "--resource-path", os.path.dirname(md_path) + os.pathsep + tmp]
+                   + ([] if anexo else ["--toc", "--toc-depth=2", "-M", "toc-title=Índice de contenido"]),
+                   check=True)
     doc = Document(out)
     s = doc.sections[0]
-    s.page_width, s.page_height = Cm(21), Cm(29.7)
-    s.left_margin, s.right_margin, s.top_margin, s.bottom_margin = Cm(3), Cm(2.5), Cm(2.3), Cm(2.3)
-    style_tables(doc)
+    if anexo:
+        s.orientation = WD_ORIENT.LANDSCAPE
+        s.page_width, s.page_height = Cm(29.7), Cm(21)
+        s.left_margin = s.right_margin = s.top_margin = s.bottom_margin = Cm(2)
+    else:
+        s.page_width, s.page_height = Cm(21), Cm(29.7)
+        s.left_margin, s.right_margin, s.top_margin, s.bottom_margin = Cm(3), Cm(2.5), Cm(2.3), Cm(2.3)
+    style_tables(doc, ancho)
     embed_svg(doc, diagramas)
-    fit_images(doc)
-    if saltos:
+    fit_images(doc, max_w=Cm(ancho))
+    if saltos and not anexo:
         page_breaks(doc)
     justify(doc)
-    cover(doc, meta, titulo)
-    header(s, titulo, meta.get("version_documento", ""))
+    if anexo:
+        for p in doc.paragraphs:
+            if p.style is not None and p.style.name == "Heading 1":
+                p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                break
+    else:
+        cover(doc, meta, titulo)
+    header(s, titulo, meta.get("version_documento", ""), ancho)
     spacing_header(s)
     footer(s, pie.replace("<version>", str(meta.get("version_documento", ""))))
     doc.save(out)

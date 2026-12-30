@@ -20,6 +20,7 @@ Reglas:
 - Versiones y licencias se toman del archivo de bloqueo (`composer.lock`, `package-lock.json`, etc.) o del paquete instalado, nunca de memoria. Ver `../dependencias.md`.
 - Licencias comerciales o no estándar (`SEE LICENSE IN …`, URL de tienda) se registran tal cual y se revisa el texto de la licencia.
 - Una dependencia declarada pero no importada en el código se registra como "instalada, sin uso".
+- **Formato de entrega:** la matriz es un anexo, no un manual: lleva `formato: anexo` en el encabezado YAML y se genera con `build_docx.py` sin portada, índice ni glosa, en hoja horizontal. El cuerpo es solo el título `# ANEXO N°03 - MATRIZ DE DEPENDENCIAS Y LICENCIAS DEL <SIGLA>`, las líneas de nombre del software y licencia elegida, y las tablas BACKEND, FRONTEND y BASE DE DATOS Y OTROS. El método y el resumen van al `*-sustento.md`; las dependencias que no pasan al repositorio, a la Documentación técnica (observación de la SGMTD, 2026-12).
 
 ## B. Informe técnico de determinación de licencia — `licenciamiento/informe-determinacion.md`
 

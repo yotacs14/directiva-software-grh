@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0 — 2026-12-29 (borrador, no publicado)
+
+- `build_docx.py`: opción `firmas: false` (portada solo con el título o `titulo_portada`, sin logo, versión, fecha ni firmas) para documentos que no requieren aprobación.
+- `build_docx.py`: modo `formato: anexo` (sin portada, índice ni saltos; A4 horizontal; título en el cuerpo) para la matriz de dependencias y otros formatos de la directiva. Plantilla de la matriz y `build-gorehco.md` actualizadas.
+- Catálogo de observaciones: tercera ronda del SGI (OBS-21 a OBS-26): extracción limpia de un repositorio compartido, anexo omitido y elevación formal, contacto institucional, titularidad y cesiones, Anexo N°02 y anexo de seguridad y datos personales.
+
 ## 0.8.0 — 2026-12-22 (borrador, no publicado)
 
 - Protocolo nuevo `observaciones-sgmtd.md`: analizar, buscar el problema en todo el expediente, lista de control (autocontenido, sin marcas, actores desde permisos, sin raya, capturas, pruebas), carpeta `…-rev-<fecha>` y verificación sobre los PDF.

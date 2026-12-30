@@ -50,8 +50,13 @@ Alto de cada fila: 0.7 cm.
 ## Partes que agrega el build
 
 1. Portada: logo, entidad, título, versión, fecha y tabla de firmas (Elaborado / Revisado / Aprobado) con nombres **solo** si constan en el manifiesto de la entrega; si no, en blanco. Columnas de 3.6 / 6.2 / 5.7 cm y filas de al menos 2.6 cm, para insertar la firma digital (observación de la SGMTD, 2026-12).
+   Con `firmas: false` en el encabezado YAML la portada queda solo con el título (`titulo_portada` si se indica, p. ej. "Anexo Diccionario de Datos del …"), sin logo, versión, fecha, estado ni tabla de firmas: para documentos que no pasan por aprobación (diccionario de datos, reporte de pruebas, anexo de seguridad).
 2. Hoja de control de cambios a partir del `CHANGELOG.md` del proyecto.
 3. Índice de contenido, índice de figuras e índice de tablas (estos dos últimos solo listan figuras y tablas).
+
+## Formato anexo (matrices y formatos de la directiva)
+
+Con `formato: anexo` en el encabezado YAML, `build_docx.py` no agrega portada, índice ni saltos de página; la hoja es A4 horizontal (márgenes de 2 cm, 25.7 cm útiles) y el primer título `#` queda en el cuerpo, centrado. Se mantienen la cabecera GOREHCO (título, versión y página) y el pie. Se usa para documentos que son solo una tabla o un formato de la directiva, como la matriz de dependencias (Anexo N°03).
 
 ## Diagramas e imágenes legibles en cualquier visor
 

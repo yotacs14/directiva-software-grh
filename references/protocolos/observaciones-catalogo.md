@@ -36,6 +36,12 @@ Observaciones que recibió el expediente del SGI (`munis`) en sus dos rondas de 
 | OBS-18 | Versión del documento subida en cada ronda | Responsable | 2.ª |
 | OBS-19 | Raya "—" en la redacción | Responsable | 2.ª |
 | OBS-20 | Datos personales visibles en capturas | Revisión propia | 1.ª |
+| OBS-21 | Repositorio compartido sin procedimiento de extracción limpia | SGMTD | 3.ª |
+| OBS-22 | Anexo listado en el informe pero no adjunto; levantamiento sin elevación formal | SGMTD | 3.ª |
+| OBS-23 | Contacto personal en los manuales y cita a resolución inexistente | SGMTD | 3.ª |
+| OBS-24 | Titularidad sin vínculo del personal propio; cesión con errores; externos sin vínculo de época | SGMTD | 3.ª |
+| OBS-25 | Anexo N°02 desactualizado y con escritura para externos sin vínculo vigente | SGMTD | 3.ª |
+| OBS-26 | Seguridad: rutas sin sesión, paquetes de desarrollo, historial y datos personales | SGMTD | 3.ª |
 
 ## Forma del documento
 
@@ -174,3 +180,37 @@ Observaciones que recibió el expediente del SGI (`munis`) en sus dos rondas de 
 - **Solución:** zonas pixeladas con `scripts/capturas.py`. Los originales quedan fuera del repositorio.
 - **Lección:** las capturas que se versionaron antes de ocultar los datos siguen en el historial de git. Conviene revisarlas **antes** del primer commit.
 - **Prevención:** revisar cada captura nueva antes de incorporarla (directiva, numeral 6.6).
+
+## Tercera ronda: expediente y repositorio
+
+### OBS-21 Repositorio compartido sin procedimiento de extracción limpia
+- **Causa:** el software convive en un repositorio con otros módulos. La matriz declaraba un único juego de dependencias compartido y el manual mostraba variables de otros aplicativos en el `.env`.
+- **Solución:** sección "Extracción al repositorio `<sigla>-<nombre>`" en la Documentación técnica: qué se incorpora (código propio, base del framework, componentes compartidos que se usan, dependencias, configuración), qué se excluye y un procedimiento paso a paso con historial nuevo y cambio de credenciales. El alcance del frontend se obtiene con un trazado de importaciones desde el punto de entrada del software, no por carpeta. La matriz separa las dependencias que pasan de las que no se incorporan.
+- **Sistemas externos:** un servicio que el software consume por HTTP/JSON (otro software institucional, 6.1.14) no se prohíbe; se nombra igual en todos los documentos, con una sección de interfaz, y queda fuera del repositorio.
+- **Prevención:** si el repositorio es compartido, documentar la extracción desde la primera entrega. No mostrar capturas del `.env` de producción.
+
+### OBS-22 Anexo listado en el informe pero no adjunto; levantamiento sin elevación formal
+- **Causa:** el informe inicial listaba el Anexo 9 (acta del equipo técnico) y no se cargó al SGD. El levantamiento siguiente fue un informe interno dirigido al gerente, sin documento de elevación por la GRPPAT.
+- **Solución:** adjuntar el anexo omitido con la misma numeración; preparar el memorándum del gerente a la GRPPAT para su derivación a la SGMTD (11.1), que además valida los actuados del levantamiento anterior.
+- **Prevención:** antes de enviar, comparar la lista de anexos del informe con los archivos cargados en el SGD. Todo levantamiento va con su memorándum de elevación.
+
+### OBS-23 Contacto personal en los manuales y cita a resolución inexistente
+- **Causa:** el contacto era un correo y un teléfono personales; la base legal del manual de usuario citaba la resolución que lo aprobaría.
+- **Solución:** contacto con unidad, cargo de soporte, correo institucional y atención presencial, inyectado con `--vars`. Sin teléfono si la unidad no tiene uno institucional. Se retira toda cita a actos que aún no existen (6.9.2).
+- **Prevención:** el contacto siempre institucional, ligado al cargo y no a la persona.
+
+### OBS-24 Titularidad sin vínculo del personal propio; cesión con errores; externos sin vínculo de época
+- **Causa:** se declaró modalidad mixta sin acreditar el vínculo del personal propio; una cesión del Anexo N°01 tenía otro cedente, tres nombres del software y un periodo errado; no se indicó el vínculo de época de los externos.
+- **Solución:** citar el contrato (CAS, nombramiento) del personal propio; tabla consolidada de desarrolladores y commits desde el inicio (repositorio y ámbito, agrupando todas las cuentas de cada persona, con periodo); corregir la cesión y volver a firmarla; declarar que los externos no tuvieron vínculo y sustentar la cesión gratuita posterior con el D.L. N°822 (transferencia por escrito, gratuita, sobre obra ya creada; derechos morales del autor).
+- **Prevención:** generar cada Anexo N°01 desde una plantilla con los datos verificados en git (fechas y commits), un solo nombre del software, y revisar el cedente antes de la firma.
+
+### OBS-25 Anexo N°02 desactualizado y con escritura para externos sin vínculo vigente
+- **Causa:** el formato pedía Escritura para colaboradores sin contrato vigente, tenía nombres incompletos, versiones y tecnologías desactualizadas, menciones a archivos internos y un nombre de repositorio fuera del estándar.
+- **Solución:** Escritura o Mantenimiento solo para personal con vínculo vigente (6.1.12, 6.5.1, 7.2.1), con nombre completo, cuenta y correo institucional; tecnologías iguales a las del manual de instalación; nombre `<sigla-entidad>-<nombre-corto>` (en el GRH, Memorándum Múltiple N°887-2026-GRH-GGR).
+- **Prevención:** actualizar el Anexo N°02 en cada ronda junto con los demás documentos.
+
+### OBS-26 Seguridad: rutas sin sesión, paquetes de desarrollo, historial y datos personales
+- **Causa:** la documentación admitía rutas sin sesión y un encabezado Bearer sin validar; paquetes de desarrollo figuraban "en ejecución"; no se acreditó la limpieza del historial ni la rotación de credenciales; faltaba el inventario de datos personales; una librería de hash no tenía propósito declarado.
+- **Solución:** anexo propio "Seguridad de la Información y Protección de Datos Personales": controles, cada ruta sin sesión con qué devuelve y su control previsto, estado de los mecanismos de autenticación sin uso, paquetes de desarrollo en `require-dev`, historial nuevo y cambio de credenciales con acta, inventario de tablas con datos personales (campo, finalidad, medidas y trazabilidad real), correspondencia con la NTP ISO/IEC 27001 y propósito de cada librería de hash.
+- **Prevención:** incluir este anexo desde la primera entrega; no declarar controles que no existen (la trazabilidad se describe tal como está).
+

@@ -183,6 +183,9 @@ def tabla(doc, filas):
             en_linea(p, fila[i] if i < len(fila) else "", LETRA_TABLA, bold=(r == 0))
             if r == 0:
                 sombrear(c, FONDO_CABECERA)
+            # tabla corta: no se parte entre páginas (cada fila queda con la siguiente)
+            if len(filas) <= 15 and r < len(filas) - 1:
+                p.paragraph_format.keep_with_next = True
     # repetir cabecera en cada página
     trpr = t.rows[0]._tr.get_or_add_trPr()
     h = OxmlElement("w:tblHeader"); h.set(qn("w:val"), "true"); trpr.append(h)
